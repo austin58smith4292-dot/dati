@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>比奇堡知识宝箱挑战赛</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #0a2a4a 0%, #0d3d6b 50%, #0a5e7a 100%);
+  font-family: 'Nunito', 'Microsoft YaHei', sans-serif;
+  overflow-x: hidden;
+}
+
+/* 气泡 */
+.bubbles { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+.bbl { position:absolute; border-radius:50%; background:radial-gradient(circle at 35% 35%, rgba(255,255,255,0.3), rgba(255,255,255,0.04)); border:1px solid rgba(255,255,255,0.15); animation:rise linear infinite; bottom:-60px; }
+.bbl:nth-child(1){width:20px;height:20px;left:5%;animation-duration:8s;animation-delay:0s}
+.bbl:nth-child(2){width:12px;height:12px;left:15%;animation-duration:10s;animation-delay:2s}
+.bbl:nth-child(3){width:28px;height:28px;left:28%;animation-duration:7s;animation-delay:1s}
+.bbl:nth-child(4){width:8px;height:8px;left:42%;animation-duration:9s;animation-delay:3s}
+.bbl:nth-child(5){width:18px;height:18px;left:56%;animation-duration:11s;animation-delay:0.5s}
+.bbl:nth-child(6){width:14px;height:14px;left:70%;animation-duration:8.5s;animation-delay:2.5s}
+.bbl:nth-child(7){width:24px;height:24px;left:82%;animation-duration:9.5s;animation-delay:1.5s}
+.bbl:nth-child(8){width:10px;height:10px;left:93%;animation-duration:7.5s;animation-delay:4s}
+@keyframes rise { 0%{transform:translateY(0) translateX(0);opacity:0} 10%{opacity:1} 90%{opacity:0.6} 100%{transform:translateY(-110vh) translateX(15px);opacity:0} }
+
+/* 海草 */
+.seaweed { position:fixed; bottom:0; pointer-events:none; z-index:0; opacity:0.5; }
+.seaweed.r { right:0; transform:scaleX(-1); }
+
+/* 页面层 */
+.page { position:relative; z-index:1; }
+.page.hidden { display:none; }
+
+/* ── 首页 ── */
+#homePage {
+  min-height:100vh;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:24px;
+  text-align:center;
+}
+.sign-board {
+  background:linear-gradient(145deg,#6b3e1a,#8b5e3c);
+  border:4px solid #c49a6c;
+  border-radius:20px;
+  padding:20px 36px;
+  margin-bottom:24px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.4);
+  position:relative;
+}
+.sign-board::before,.sign-board::after{
+  content:''; position:absolute; top:50%; transform:translateY(-50%);
+  width:20px;height:20px; background:#c49a6c; border-radius:50%; border:3px solid #8b5e3c;
+}
+.sign-board::before{left:14px} .sign-board::after{right:14px}
+.sign-board h1 { font-size:2rem; font-weight:900; color:#f5cba7; text-shadow:2px 2px 6px rgba(0,0,0,0.5); }
+.sign-board p  { font-size:1rem; color:#f0b429; font-weight:700; margin-top:6px; }
+
+/* 分组设置 */
+.setup-card {
+  background:rgba(10,40,75,0.8);
+  border:2px solid rgba(255,255,255,0.12);
+  border-radius:20px;
+  padding:28px 32px;
+  width:100%; max-width:600px;
+  backdrop-filter:blur(8px);
+  margin-bottom:20px;
+}
+.setup-card h2 { font-size:1.1rem; font-weight:900; color:#f0b429; margin-bottom:16px; }
+
+.team-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+.team-row {
+  display:flex; align-items:center; gap:10px;
+  background:rgba(255,255,255,0.07);
+  border-radius:12px; padding:10px 14px;
+  border:2px solid transparent;
+  transition:border-color 0.2s;
+}
+.team-row.active { border-color:rgba(240,180,41,0.5); }
+.team-color { width:16px;height:16px; border-radius:50%; flex-shrink:0; }
+.team-name-input {
+  background:transparent; border:none; outline:none;
+  color:#fff; font-family:inherit; font-size:0.95rem; font-weight:700;
+  width:100%;
+}
+.team-name-input::placeholder { color:rgba(255,255,255,0.35); }
+
+.start-btn {
+  width:100%; padding:16px;
+  background:linear-gradient(135deg,#f0b429,#e0960a);
+  border:none; border-radius:16px;
+  font-size:1.2rem; font-weight:900;
+  color:#0a2a4a; cursor:pointer;
+  font-family:inherit;
+  transition:transform 0.15s, box-shadow 0.15s;
+  box-shadow:0 4px 16px rgba(240,180,41,0.35);
+}
+.start-btn:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(240,180,41,0.45); }
+.start-btn:active { transform:translateY(0); }
+
+/* ── 主板页 ── */
+#boardPage { min-height:100vh; padding:20px; }
+
+.top-bar {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:16px; flex-wrap:wrap; gap:10px;
+}
+.top-sign {
+  background:linear-gradient(145deg,#6b3e1a,#8b5e3c);
+  border:3px solid #c49a6c; border-radius:14px;
+  padding:10px 24px;
+  font-size:1.2rem; font-weight:900; color:#f5cba7;
+}
+.reset-btn {
+  background:rgba(255,255,255,0.1); border:1.5px solid rgba(255,255,255,0.2);
+  border-radius:10px; padding:8px 16px;
+  color:#f5cba7; font-family:inherit; font-size:0.85rem; font-weight:700;
+  cursor:pointer; transition:background 0.2s;
+}
+.reset-btn:hover { background:rgba(255,255,255,0.18); }
+
+/* 计分板 */
+.scoreboard {
+  display:flex; gap:10px; flex-wrap:wrap;
+  margin-bottom:16px;
+}
+.score-chip {
+  display:flex; align-items:center; gap:8px;
+  background:rgba(10,40,75,0.7); border:2px solid rgba(255,255,255,0.12);
+  border-radius:30px; padding:7px 14px;
+  font-size:0.88rem; font-weight:900; color:#fff;
+  transition:border-color 0.3s, box-shadow 0.3s;
+}
+.score-chip.current {
+  border-color:rgba(240,180,41,0.7);
+  box-shadow:0 0 12px rgba(240,180,41,0.3);
+}
+.score-chip .dot { width:12px;height:12px;border-radius:50%;flex-shrink:0; }
+.score-chip .pts { color:#f0b429; }
+
+/* 当前组提示 */
+.turn-bar {
+  text-align:center; margin-bottom:14px;
+  font-size:1rem; font-weight:700; color:#f5cba7;
+}
+.turn-bar span { color:#f0b429; }
+
+/* 宝箱网格 */
+.chest-grid {
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:10px;
+  margin-bottom:16px;
+}
+.chest-btn {
+  aspect-ratio:1.3;
+  border-radius:14px; border:2px solid rgba(255,215,0,0.5);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  cursor:pointer; transition:transform 0.15s, box-shadow 0.15s, opacity 0.3s;
+  font-family:inherit; font-weight:900; color:#fff;
+  position:relative; overflow:hidden;
+  font-size:0.9rem;
+}
+.chest-btn:hover:not(.used) { transform:scale(1.05); box-shadow:0 6px 20px rgba(0,0,0,0.4); }
+.chest-btn:active:not(.used) { transform:scale(0.97); }
+.chest-btn.used { opacity:0.25; cursor:not-allowed; transform:none !important; }
+.chest-btn .chest-icon { font-size:1.6rem; margin-bottom:3px; }
+.chest-btn .chest-score { font-size:0.82rem; }
+
+/* 分值颜色 */
+.tier-1 { background:linear-gradient(145deg,#1565C0,#1976D2); }
+.tier-2 { background:linear-gradient(145deg,#6a0dad,#7b1fa2); }
+.tier-3 { background:linear-gradient(145deg,#00796b,#00897b); }
+.tier-4 { background:linear-gradient(145deg,#e65100,#ef6c00); }
+.tier-5 { background:linear-gradient(145deg,#b71c1c,#c62828); }
+
+/* 分值图例 */
+.legend {
+  display:flex; gap:8px; justify-content:center; flex-wrap:wrap;
+  margin-bottom:10px;
+}
+.legend-item {
+  display:flex; align-items:center; gap:5px;
+  font-size:0.78rem; font-weight:700; color:#f5cba7;
+}
+.legend-dot { width:12px;height:12px;border-radius:3px; }
+
+/* ── 题目页 ── */
+#questionPage { min-height:100vh; padding:20px; }
+
+.q-header { display:flex; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+.score-badge {
+  background:linear-gradient(135deg,#f0b429,#e0960a);
+  border-radius:30px; padding:8px 18px;
+  font-size:1.1rem; font-weight:900; color:#0a2a4a;
+}
+.q-num { font-size:0.95rem; font-weight:700; color:#a8d8ea; }
+
+/* 角色气泡 */
+.char-bubble {
+  display:flex; align-items:flex-start; gap:14px;
+  background:rgba(10,40,75,0.6); border:2px solid rgba(255,255,255,0.1);
+  border-radius:16px; padding:16px 18px;
+  margin-bottom:16px;
+}
+.char-avatar { font-size:2.4rem; flex-shrink:0; }
+.bubble-body {}
+.char-name { font-size:0.78rem; font-weight:900; color:#f0b429; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px; }
+.char-quip { font-size:0.95rem; color:#f5cba7; font-weight:700; line-height:1.5; }
+
+/* 题目 */
+.question-box {
+  background:rgba(5,20,40,0.8); border:2px solid rgba(255,255,255,0.12);
+  border-radius:16px; padding:20px 22px;
+  font-size:1.05rem; font-weight:700; color:#fff;
+  line-height:1.6; margin-bottom:16px;
+}
+
+/* 选项 */
+.options-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.opt-btn {
+  padding:14px 16px; border-radius:14px; border:2px solid rgba(255,255,255,0.15);
+  font-family:inherit; font-size:0.92rem; font-weight:700;
+  cursor:pointer; text-align:left; color:#fff;
+  transition:transform 0.15s, box-shadow 0.15s, border-color 0.2s;
+  line-height:1.4;
+}
+.opt-btn:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 6px 18px rgba(0,0,0,0.3); border-color:rgba(240,180,41,0.6); }
+.opt-btn:disabled { cursor:default; transform:none; }
+.opt-btn.opt-a { background:rgba(21,101,192,0.7); }
+.opt-btn.opt-b { background:rgba(106,13,173,0.7); }
+.opt-btn.opt-c { background:rgba(0,121,107,0.7); }
+.opt-btn.opt-d { background:rgba(230,81,0,0.7); }
+.opt-btn.correct { background:rgba(39,174,96,0.85) !important; border-color:#27ae60 !important; transform:scale(1.02); box-shadow:0 0 20px rgba(39,174,96,0.4); }
+.opt-btn.wrong   { background:rgba(231,76,60,0.6)  !important; border-color:#e74c3c !important; opacity:0.6; }
+
+/* 答案解析 */
+.answer-panel {
+  background:rgba(39,174,96,0.15); border:2px solid rgba(39,174,96,0.4);
+  border-radius:14px; padding:16px 18px;
+  margin-bottom:14px; display:none;
+  animation:fadeIn 0.3s ease;
+}
+.answer-panel.show { display:block; }
+.answer-panel .ans-title { font-size:0.85rem; font-weight:900; color:#2ecc71; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px; }
+.answer-panel .ans-text  { font-size:0.92rem; color:#fff; line-height:1.5; }
+
+/* 得分弹窗 */
+.score-pop {
+  position:fixed; inset:0; z-index:100;
+  background:rgba(0,0,0,0.7);
+  display:flex; align-items:center; justify-content:center;
+  display:none;
+}
+.score-pop.show { display:flex; animation:fadeIn 0.25s ease; }
+.score-pop-inner {
+  background:linear-gradient(145deg,#0a2a4a,#0d3d6b);
+  border:3px solid rgba(240,180,41,0.6);
+  border-radius:24px; padding:32px 36px;
+  text-align:center; max-width:340px; width:90%;
+  animation:popIn 0.35s cubic-bezier(0.175,0.885,0.32,1.275);
+}
+.pop-icon { font-size:3.5rem; margin-bottom:10px; }
+.pop-title { font-size:1.4rem; font-weight:900; color:#f0b429; margin-bottom:6px; }
+.pop-team  { font-size:1rem; color:#f5cba7; font-weight:700; margin-bottom:14px; }
+.pop-pts   { font-size:2.4rem; font-weight:900; color:#2ecc71; margin-bottom:16px; }
+.pop-btn {
+  background:linear-gradient(135deg,#f0b429,#e0960a);
+  border:none; border-radius:14px; padding:12px 28px;
+  font-size:1rem; font-weight:900; color:#0a2a4a;
+  cursor:pointer; font-family:inherit; width:100%;
+}
+
+/* ── 结算页 ── */
+#resultPage { min-height:100vh; padding:24px; display:flex; flex-direction:column; align-items:center; }
+
+.final-sign {
+  background:linear-gradient(145deg,#6b3e1a,#8b5e3c);
+  border:4px solid #c49a6c; border-radius:20px;
+  padding:16px 32px; margin-bottom:24px;
+  font-size:1.6rem; font-weight:900; color:#f5cba7;
+  text-align:center;
+  box-shadow:0 8px 32px rgba(0,0,0,0.4);
+}
+.rank-list { width:100%; max-width:560px; margin-bottom:24px; }
+.rank-item {
+  display:flex; align-items:center; gap:14px;
+  background:rgba(10,40,75,0.7); border:2px solid rgba(255,255,255,0.1);
+  border-radius:16px; padding:16px 20px;
+  margin-bottom:10px;
+  transition:border-color 0.3s;
+}
+.rank-item.rank-1 { border-color:rgba(240,180,41,0.6); background:rgba(240,180,41,0.1); }
+.rank-item.rank-2 { border-color:rgba(192,192,192,0.4); }
+.rank-item.rank-3 { border-color:rgba(205,127,50,0.4); }
+.rank-medal { font-size:1.8rem; width:36px; text-align:center; flex-shrink:0; }
+.rank-dot   { width:16px;height:16px;border-radius:50%;flex-shrink:0; }
+.rank-name  { flex:1; font-size:1.05rem; font-weight:900; color:#fff; }
+.rank-pts   { font-size:1.4rem; font-weight:900; color:#f0b429; }
+.rank-pts span { font-size:0.8rem; color:#a8d8ea; }
+
+.play-again-btn {
+  background:linear-gradient(135deg,#f0b429,#e0960a);
+  border:none; border-radius:16px; padding:16px 36px;
+  font-size:1.1rem; font-weight:900; color:#0a2a4a;
+  cursor:pointer; font-family:inherit;
+  box-shadow:0 4px 16px rgba(240,180,41,0.35);
+}
+
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+@keyframes popIn  { from{opacity:0;transform:scale(0.8) translateY(20px)} to{opacity:1;transform:scale(1) translateY(0)} }
+
+@media(max-width:500px){
+  .chest-grid{gap:6px;}
+  .options-grid{grid-template-columns:1fr;}
+  .team-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<div class="bubbles">
+  <div class="bbl"></div><div class="bbl"></div><div class="bbl"></div><div class="bbl"></div>
+  <div class="bbl"></div><div class="bbl"></div><div class="bbl"></div><div class="bbl"></div>
+</div>
+
+<svg class="seaweed" width="60" height="300" viewBox="0 0 60 300"><path d="M30 300 C15 260 45 230 25 190 C5 150 45 120 20 80 C2 50 35 20 30 0" stroke="#17a589" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.6"/></svg>
+<svg class="seaweed r" width="60" height="300" viewBox="0 0 60 300"><path d="M30 300 C15 260 45 230 25 190 C5 150 45 120 20 80 C2 50 35 20 30 0" stroke="#17a589" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.6"/></svg>
+
+<!-- ══ 首页：分组设置 ══ -->
+<div id="homePage" class="page">
+  <div class="sign-board">
+    <h1>🧽 比奇堡知识宝箱挑战赛</h1>
+    <p>25道题 · 5档分值 · 最强金融小达人！</p>
+  </div>
+
+  <div class="setup-card">
+    <h2>🏴‍☠️ 先给你的小组起个名字！</h2>
+    <div class="team-grid" id="teamGrid"></div>
+    <button class="start-btn" onclick="startGame()">⚓ 开始挑战！</button>
+  </div>
+</div>
+
+<!-- ══ 主板页：宝箱选择 ══ -->
+<div id="boardPage" class="page hidden">
+  <div class="top-bar">
+    <div class="top-sign">💰 选择你的宝箱！</div>
+    <div style="display:flex;gap:8px">
+      <button class="reset-btn" onclick="showResult()">🏆 结算</button>
+      <button class="reset-btn" onclick="confirmReset()">↺ 重置</button>
+    </div>
+  </div>
+
+  <div class="scoreboard" id="scoreboard"></div>
+  <div class="turn-bar" id="turnBar"></div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#1565C0"></div>100分</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#6a0dad"></div>200分</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#00796b"></div>300分</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#e65100"></div>400分</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#b71c1c"></div>500分</div>
+  </div>
+
+  <div class="chest-grid" id="chestGrid"></div>
+</div>
+
+<!-- ══ 题目页 ══ -->
+<div id="questionPage" class="page hidden">
+  <div class="q-header">
+    <div class="score-badge" id="qScoreBadge">100分</div>
+    <div class="q-num" id="qNum">第 1 题</div>
+    <div style="flex:1"></div>
+    <button class="reset-btn" onclick="backToBoard()">← 返回宝箱</button>
+  </div>
+
+  <div class="char-bubble">
+    <div class="char-avatar" id="qCharAvatar">🧽</div>
+    <div class="bubble-body">
+      <div class="char-name" id="qCharName">海绵宝宝</div>
+      <div class="char-quip" id="qCharQuip">加油！</div>
+    </div>
+  </div>
+
+  <div class="question-box" id="qText"></div>
+
+  <div class="options-grid" id="optionsGrid"></div>
+
+  <div class="answer-panel" id="answerPanel">
+    <div class="ans-title">✅ 正确答案</div>
+    <div class="ans-text" id="answerText"></div>
+  </div>
+
+  <button class="start-btn" id="nextBtn" style="display:none" onclick="afterAnswer()">
+    继续 →
+  </button>
+</div>
+
+<!-- ══ 结算页 ══ -->
+<div id="resultPage" class="page hidden">
+  <div class="final-sign">🏆 最终排行榜！</div>
+  <div class="rank-list" id="rankList"></div>
+  <button class="play-again-btn" onclick="resetAll()">🔄 再来一局！</button>
+</div>
+
+<!-- 得分弹窗 -->
+<div class="score-pop" id="scorePop">
+  <div class="score-pop-inner">
+    <div class="pop-icon" id="popIcon">🎉</div>
+    <div class="pop-title" id="popTitle">答对了！</div>
+    <div class="pop-team"  id="popTeam"></div>
+    <div class="pop-pts"   id="popPts"></div>
+    <button class="pop-btn" onclick="closePopAndContinue()">好的！继续 →</button>
+  </div>
+</div>
+
+<script>
+const TEAM_COLORS = ["#f0b429","#e74c3c","#2ecc71","#3498db","#9b59b6"];
+const TEAM_DEFAULTS = ["珊瑚礁队","海绵队","蟹堡王队","水母队","深海队"];
+
+const QUESTS = [
+  // 100分 × 5
+  {score:100,char:"⭐",name:"派大星",quip:"热身题，别紧张！😂",q:"货币最基本的功能是什么？",opts:["让人变聪明","交换商品和服务","让蟹老板开心","变出汉堡"],ans:1,exp:"货币的三大功能：交换商品、储存价值、计算价格。让人变聪明是读书的功效！"},
+  {score:100,char:"⭐",name:"派大星",quip:"我感觉我会！🙋",q:"把钱存进银行，银行会给你什么回报？",opts:["礼物","汉堡","利息","股票"],ans:2,exp:"银行用你的钱做生意，给你的报酬叫做利息。"},
+  {score:100,char:"🧽",name:"海绵宝宝",quip:"想想我们刚才学的！",q:"今天的100块和一年后的100块，哪个更值钱？",opts:["一年后的更值钱","今天的更值钱","一样值钱","要看天气"],ans:1,exp:"今天的钱可以投资增值，所以比未来同等金额的钱更有价值——这就是货币的时间价值！"},
+  {score:100,char:"🦀",name:"蟹老板",quip:"这题连我都会！💰",q:"复利的意思是？",opts:["利息特别高","利息也会产生利息","银行给双倍利息","章鱼哥发明的"],ans:1,exp:"复利：本金+利息一起继续生利息，增长越来越快！"},
+  {score:100,char:"🐿️",name:"珊迪",quip:"第五题，认真想！",q:"分散投资的主要目的是？",opts:["赚更多钱","让银行开心","降低风险","交更少税"],ans:2,exp:"鸡蛋不放一个篮子——分散投资最主要是降低风险，不是为了赚更多！"},
+  // 200分 × 5
+  {score:200,char:"🧽",name:"海绵宝宝",quip:"稍微难一点了哦！😊",q:"通货膨胀是指？",opts:["物价下降，钱更值钱","物价上涨，购买力下降","银行印了很多钱","气球变大了"],ans:1,exp:"通货膨胀：物价上涨，同样的钱能买越来越少的东西，购买力在下降。"},
+  {score:200,char:"🦀",name:"蟹老板",quip:"好好算！💰",q:"100块存银行，年利率5%，一年后是多少？",opts:["100块","105块","150块","110块"],ans:1,exp:"100 × (1 + 5%) = 100 × 1.05 = 105块。简单！"},
+  {score:200,char:"⭐",name:"派大星",quip:"时间……和钱有关系？",q:"以下哪句话是正确的？",opts:["越晚投资越好","本金越小复利效果越明显","投资时间越长复利效果越明显","利率高低不影响复利"],ans:2,exp:"时间是复利最重要的朋友！越早开始，复利的效果越惊人！"},
+  {score:200,char:"🐿️",name:"珊迪",quip:"回想一下课上的例子！",q:"单利和复利最大的区别是？",opts:["单利更安全","复利的利息也参与计算，增长更快","单利增长更快","两者完全一样"],ans:1,exp:"复利：利息也会再生利息。时间越长，复利比单利多得越多！"},
+  {score:200,char:"😤",name:"章鱼哥",quip:"我的惨痛教训！😭",q:"章鱼哥把所有钱只买一只股票，亏光了。这违背了什么原则？",opts:["早投资原则","分散投资原则","复利原则","货币时间价值原则"],ans:1,exp:"不把鸡蛋放一个篮子，是最基本的投资原则。章鱼哥就是反面教材！"},
+  // 300分 × 5
+  {score:300,char:"🐿️",name:"珊迪",quip:"需要用到公式了！📐",q:"100元，年利率10%，复利，2年后是多少？",opts:["120元","121元","110元","122元"],ans:1,exp:"100 × 1.1² = 100 × 1.21 = 121元。注意是复利，不是单利120元！"},
+  {score:300,char:"🦀",name:"蟹老板",quip:"好好想想！",q:"通货膨胀率5%，存款利率3%，你的购买力是？",opts:["增加了","不变","减少了","变成两倍"],ans:2,exp:"实际收益 = 存款利率 - 通胀率 = 3% - 5% = -2%。钱的购买力在缩水！"},
+  {score:300,char:"🧽",name:"海绵宝宝",quip:"想想时间的价值！⏰",q:"现值和终值的关系是？",opts:["现值一定大于终值","终值是现值经时间增长后的价值","两者没有关系","终值一定小于现值"],ans:1,exp:"FV = PV × (1+r)^n，终值是现值在利率和时间的作用下增长后的结果。"},
+  {score:300,char:"⭐",name:"派大星",quip:"我觉得……我想到了！🤔",q:"以下哪种行为最能体现货币时间价值的运用？",opts:["零花钱全买零食","把钱藏枕头下","把钱存入银行获取利息","借钱给朋友不要利息"],ans:2,exp:"存银行获取利息，让钱产生收益，正是货币时间价值的体现！"},
+  {score:300,char:"😤",name:"章鱼哥",quip:"这题我研究过！",q:"下面哪种投资方式风险最高？",opts:["银行定期存款","国债","个股投资","货币基金"],ans:2,exp:"个股价格波动剧烈，可能暴涨也可能暴跌，是这四项里风险最高的。"},
+  // 400分 × 5
+  {score:400,char:"🐿️",name:"珊迪",quip:"考验真正理解的时候！🧪",q:"1000元，年利率5%，复利，10年后约多少？",opts:["1500元","1629元","2000元","1050元"],ans:1,exp:"1000 × 1.05^10 ≈ 1629元。复利10年，增长了63%！"},
+  {score:400,char:"🦀",name:"蟹老板",quip:"这和做生意一个道理！",q:"若市场利率8%，现在拿1000块 vs 1年后拿1050块，哪个更划算？",opts:["选1年后拿1050块","选现在拿1000块自己投资","无所谓","两个一样好"],ans:1,exp:"自己投资8%可得1080块 > 等1年只得1050块。所以拿现在的钱更划算！"},
+  {score:400,char:"🧽",name:"海绵宝宝",quip:"这道题要综合思考！💡",q:"为什么说'越早投资越好'？",opts:["年轻人比较聪明","早投资经历复利时间更长增长更多","银行对年轻人有优惠","早投资可少交税"],ans:1,exp:"复利的威力随时间指数级增长，早1年开始，几十年后差距可以是几倍！"},
+  {score:400,char:"⭐",name:"派大星",quip:"我……需要思考一会儿……",q:"存3年，年利率4%，复利，增长了多少百分比（约）？",opts:["12%","10%","12.5%","8%"],ans:2,exp:"1.04^3 - 1 ≈ 12.49% ≈ 12.5%，比单利12%多一点，这就是复利！"},
+  {score:400,char:"😤",name:"章鱼哥",quip:"这题我要认真对待了。",q:"模拟游戏里，哪种策略通常帮助家庭资产最大？",opts:["所有钱押在一个高风险","所有钱存银行不冒险","分散投资部分稳健部分适度冒险","什么都不做留着钱"],ans:2,exp:"平衡风险与收益，才能长期稳健增长——这是理财的黄金法则！"},
+  // 500分 × 5
+  {score:500,char:"🐿️",name:"珊迪",quip:"终极挑战！准备好了吗？！💥",q:"小明10岁起每年存1000元，年利率5%，到30岁（存20年）约有多少钱？",opts:["20000元","30000元","33066元","25000元"],ans:2,exp:"年金终值公式：1000×[(1.05^20-1)/0.05] ≈ 33066元。比存入的20000元多出13066元！"},
+  {score:500,char:"🦀",name:"蟹老板",quip:"答对了你就是我的财务顾问！",q:"通货膨胀对'把钱藏枕头下不投资'的人有什么影响？",opts:["没影响，钱还是那么多","钱的数量减少了","数量没变但购买力下降了","钱会增值"],ans:2,exp:"钱的数字没变，但能买的东西越来越少。通胀是'看不见的税'！"},
+  {score:500,char:"🧽",name:"海绵宝宝",quip:"综合考察！加油！💪",q:"以下哪个说法是错误的？",opts:["复利增长比单利快","投资时间越长复利效果越显著","分散投资能消除所有风险","今天的钱比未来同等金额更有价值"],ans:2,exp:"分散投资只能【降低】风险，无法消除所有风险。风险永远存在！"},
+  {score:500,char:"⭐",name:"派大星",quip:"我……我好像懂了什么大道理……🌟",q:"珊迪把5000元分散：3000存银行(3%)、1500买基金(8%)、500开小摊(15%)。这体现了什么？",opts:["她不相信自己能力","分散投资，平衡风险与收益","她只想赚很少的钱","货币时间价值原理"],ans:1,exp:"把资金分成不同风险等级的投资，兼顾安全与收益——这就是分散投资的精髓！"},
+  {score:500,char:"😤",name:"章鱼哥",quip:"最后一题！全力以赴！🏆（我……其实也想赢）",q:"以下哪个金融说法是完全正确的？",opts:["存款利率高于通胀率时购买力才在增长","复利在短期内效果远超单利","高风险投资一定能获得高收益","分散投资后没有任何风险"],ans:0,exp:"实际收益 = 存款利率 - 通胀率。只有前者大于后者，钱的购买力才真正在增长！"},
+];
+
+const TIERS = [1,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5];
+
+let teams = [];
+let currentTeam = 0;
+let usedChests = new Set();
+let currentQ = null;
+let pendingScore = 0;
+let pendingCorrect = false;
+
+function init() {
+  const grid = document.getElementById('teamGrid');
+  grid.innerHTML = '';
+  TEAM_DEFAULTS.forEach((name, i) => {
+    const row = document.createElement('div');
+    row.className = 'team-row';
+    row.innerHTML = `<div class="team-color" style="background:${TEAM_COLORS[i]}"></div>
+      <input class="team-name-input" placeholder="${name}" value="${name}" maxlength="8" data-i="${i}">`;
+    grid.appendChild(row);
+  });
+}
+
+function startGame() {
+  const inputs = document.querySelectorAll('.team-name-input');
+  teams = Array.from(inputs).map((inp, i) => ({
+    name: inp.value.trim() || TEAM_DEFAULTS[i],
+    color: TEAM_COLORS[i],
+    score: 0
+  }));
+  currentTeam = 0;
+  usedChests = new Set();
+  buildBoard();
+  show('boardPage');
+}
+
+function buildBoard() {
+  // 计分板
+  const sb = document.getElementById('scoreboard');
+  sb.innerHTML = '';
+  teams.forEach((t, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'score-chip' + (i === currentTeam ? ' current' : '');
+    chip.id = 'chip-' + i;
+    chip.innerHTML = `<div class="dot" style="background:${t.color}"></div>${t.name}<span class="pts">${t.score}分</span>`;
+    sb.appendChild(chip);
+  });
+
+  // 当前组提示
+  document.getElementById('turnBar').innerHTML =
+    `现在轮到：<span style="color:${teams[currentTeam].color}">${teams[currentTeam].name}</span> 选题 🎯`;
+
+  // 宝箱
+  const grid = document.getElementById('chestGrid');
+  grid.innerHTML = '';
+  QUESTS.forEach((q, i) => {
+    const btn = document.createElement('button');
+    btn.className = `chest-btn tier-${TIERS[i]}` + (usedChests.has(i) ? ' used' : '');
+    btn.innerHTML = `<div class="chest-icon">${usedChests.has(i) ? '🔓' : '🎁'}</div><div class="chest-score">${q.score}分</div>`;
+    btn.onclick = () => openChest(i);
+    grid.appendChild(btn);
+  });
+}
+
+function openChest(idx) {
+  if (usedChests.has(idx)) return;
+  currentQ = { idx, ...QUESTS[idx] };
+  renderQuestion();
+  show('questionPage');
+}
+
+function renderQuestion() {
+  const q = currentQ;
+  document.getElementById('qScoreBadge').textContent = q.score + '分';
+  document.getElementById('qNum').textContent = `第 ${q.idx + 1} 题`;
+  document.getElementById('qCharAvatar').textContent = q.char;
+  document.getElementById('qCharName').textContent = q.name;
+  document.getElementById('qCharQuip').textContent = q.quip;
+  document.getElementById('qText').textContent = q.q;
+
+  const grid = document.getElementById('optionsGrid');
+  grid.innerHTML = '';
+  const classes = ['opt-a','opt-b','opt-c','opt-d'];
+  const labels  = ['A', 'B', 'C', 'D'];
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = `opt-btn ${classes[i]}`;
+    btn.textContent = labels[i] + '.  ' + opt;
+    btn.onclick = () => selectAnswer(i);
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('answerPanel').classList.remove('show');
+  document.getElementById('nextBtn').style.display = 'none';
+  document.getElementById('answerText').textContent = '';
+}
+
+function selectAnswer(chosen) {
+  const q = currentQ;
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const correct = chosen === q.ans;
+  btns[chosen].classList.add(correct ? 'correct' : 'wrong');
+  if (!correct) btns[q.ans].classList.add('correct');
+
+  document.getElementById('answerText').textContent =
+    '正确答案：' + 'ABCD'[q.ans] + '.  ' + q.opts[q.ans] + '\n\n💡 ' + q.exp;
+  document.getElementById('answerPanel').classList.add('show');
+
+  pendingCorrect = correct;
+  pendingScore   = correct ? q.score : 0;
+  document.getElementById('nextBtn').style.display = 'block';
+}
+
+function afterAnswer() {
+  const q = currentQ;
+  usedChests.add(q.idx);
+
+  if (pendingCorrect) {
+    teams[currentTeam].score += pendingScore;
+    showScorePop(true, pendingScore);
+  } else {
+    showScorePop(false, 0);
+  }
+}
+
+function showScorePop(correct, pts) {
+  document.getElementById('popIcon').textContent  = correct ? '🎉' : '😢';
+  document.getElementById('popTitle').textContent = correct ? '答对了！！' : '答错了……';
+  document.getElementById('popTeam').textContent  = teams[currentTeam].name;
+  document.getElementById('popPts').textContent   = correct ? '+' + pts + ' 分！' : '加油，下次再来！';
+  document.getElementById('scorePop').classList.add('show');
+}
+
+function closePopAndContinue() {
+  document.getElementById('scorePop').classList.remove('show');
+  // 轮到下一组
+  currentTeam = (currentTeam + 1) % teams.length;
+  buildBoard();
+  show('boardPage');
+}
+
+function backToBoard() {
+  buildBoard();
+  show('boardPage');
+}
+
+function showResult() {
+  const sorted = [...teams].sort((a,b) => b.score - a.score);
+  const medals = ['🥇','🥈','🥉','🎖️','🎖️'];
+  const list = document.getElementById('rankList');
+  list.innerHTML = '';
+  sorted.forEach((t, i) => {
+    const div = document.createElement('div');
+    div.className = `rank-item rank-${i+1}`;
+    div.innerHTML = `<div class="rank-medal">${medals[i]}</div>
+      <div class="rank-dot" style="background:${t.color}"></div>
+      <div class="rank-name">${t.name}</div>
+      <div class="rank-pts">${t.score}<span> 分</span></div>`;
+    list.appendChild(div);
+  });
+  show('resultPage');
+}
+
+function confirmReset() {
+  if (confirm('确定要重置游戏吗？所有分数将清零。')) resetAll();
+}
+
+function resetAll() {
+  teams = [];
+  currentTeam = 0;
+  usedChests = new Set();
+  currentQ = null;
+  init();
+  show('homePage');
+}
+
+function show(pageId) {
+  ['homePage','boardPage','questionPage','resultPage'].forEach(id => {
+    document.getElementById(id).classList.toggle('hidden', id !== pageId);
+  });
+  window.scrollTo(0, 0);
+}
+
+init();
+</script>
+</body>
+</html>
